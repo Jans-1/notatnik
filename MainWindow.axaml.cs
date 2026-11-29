@@ -128,11 +128,19 @@ public partial class MainWindow : Window
         });
 
         string output = FormatNotes(_notes);
-        File.WriteAllText(_notesPath, output, Utf8NoBom);
-
-        TitleBox.Text = string.Empty;
-        ContentBox.Text = string.Empty;
-        RefreshList();
+        try
+        {
+            File.WriteAllText(_notesPath, output, Utf8NoBom);
+            StatusText.Text = "Zapisano";
+            TitleBox.Text = string.Empty;
+            ContentBox.Text = string.Empty;
+            RefreshList();
+        }
+        catch (Exception ex)
+        {
+            _notes.RemoveAt(0);
+            StatusText.Text = $"Nie udało się zapisać: {ex.Message}";
+        }
     }
 
     private void OnNoteSelected(object? sender, SelectionChangedEventArgs e)

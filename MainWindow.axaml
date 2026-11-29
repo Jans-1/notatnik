@@ -12,12 +12,13 @@
             <ListBox Name="NotesList" SelectionChanged="OnNoteSelected" />
         </DockPanel>
 
-        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto" RowSpacing="8">
+        <Grid Grid.Column="1" RowDefinitions="Auto,Auto,Auto,*,Auto,Auto" RowSpacing="8">
             <TextBlock Grid.Row="0" Text="Tytuł" FontWeight="SemiBold" />
             <TextBox Grid.Row="1" Name="TitleBox" PlaceholderText="Wpisz tytuł notatki" />
             <TextBlock Grid.Row="2" Text="Treść" FontWeight="SemiBold" />
             <TextBox Grid.Row="3" Name="ContentBox" AcceptsReturn="True" TextWrapping="Wrap" PlaceholderText="Wpisz treść notatki..." />
             <Button Grid.Row="4" Name="SaveButton" Content="Zapisz" Click="OnSaveClick" HorizontalAlignment="Left" Padding="20,8" />
+            <TextBlock Grid.Row="5" Name="StatusText" TextWrapping="Wrap" />
         </Grid>
     </Grid>
 </Window>
