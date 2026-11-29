@@ -52,37 +52,60 @@ public partial class MainWindow : Window
             return;
         }
 
-        string raw = File.ReadAllText(_notesPath, Utf8NoBom).Replace("\r\n", "\n").Trim();
-        if (string.IsNullOrEmpty(raw))
-        {
-            RefreshList();
-            return;
-        }
+        string raw = File.ReadAllText(_notesPath, Utf8NoBom).Replace("\r\n", "\n");
+        string[] lines = raw.Split('\n');
 
-        string[] blocks = raw.Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
-        foreach (string block in blocks)
+        NoteItem? current = null;
+        List<string> bodyLines = new();
+
+        void FlushCurrent()
         {
-            string[] lines = block.Split('\n');
-            if (lines.Length == 0 || !lines[0].StartsWith("## "))
+            if (current is null)
             {
-                continue;
+                return;
             }
 
-            string header = lines[0][3..];
-            string[] parts = header.Split(" — ");
-            string timestamp = parts.Length > 0 ? parts[0].Trim() : string.Empty;
-            string title = parts.Length > 1 ? parts[1].Trim() : header.Trim();
-            string content = lines.Length > 1 ? string.Join("\n", lines.Skip(1)) : string.Empty;
-
-            _notes.Add(new NoteItem
+            while (bodyLines.Count > 0 && string.IsNullOrEmpty(bodyLines[^1]))
             {
-                Timestamp = timestamp,
-                Title = title,
-                Content = content
-            });
+                bodyLines.RemoveAt(bodyLines.Count - 1);
+            }
+
+            current.Content = string.Join("\n", bodyLines);
+            _notes.Add(current);
+            bodyLines.Clear();
         }
 
+        foreach (string line in lines)
+        {
+            if (line.StartsWith("## ", StringComparison.Ordinal))
+            {
+                FlushCurrent();
+
+                string header = line[3..];
+                string[] parts = header.Split(" — ", 2, StringSplitOptions.None);
+                current = new NoteItem
+                {
+                    Timestamp = parts.Length == 2 ? parts[0].Trim() : string.Empty,
+                    Title = parts.Length == 2 ? parts[1].Trim() : header.Trim()
+                };
+            }
+            else if (current is not null)
+            {
+                bodyLines.Add(line);
+            }
+        }
+
+        FlushCurrent();
         RefreshList();
+    }
+
+    private static string FormatNotes(IEnumerable<NoteItem> notes)
+    {
+        return string.Join(
+            "\n\n",
+            notes.Select(n => string.IsNullOrEmpty(n.Content)
+                ? $"## {n.Timestamp} — {n.Title}"
+                : $"## {n.Timestamp} — {n.Title}\n{n.Content}")) + "\n";
     }
 
     private void OnSaveClick(object? sender, RoutedEventArgs e)
@@ -104,11 +127,8 @@ public partial class MainWindow : Window
             Content = content
         });
 
-        string serialized = string.Join(
-            "\n\n",
-            _notes.Select(n => $"## {n.Timestamp} — {n.Title}\n{n.Content}"));
-
-        File.WriteAllText(_notesPath, serialized + "\n", Utf8NoBom);
+        string output = FormatNotes(_notes);
+        File.WriteAllText(_notesPath, output, Utf8NoBom);
 
         TitleBox.Text = string.Empty;
         ContentBox.Text = string.Empty;
