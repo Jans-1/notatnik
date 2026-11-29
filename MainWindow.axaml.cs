@@ -59,7 +59,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        string[] blocks = raw.Split("\n\n---\n\n", StringSplitOptions.RemoveEmptyEntries);
+        string[] blocks = raw.Split("\n\n", StringSplitOptions.RemoveEmptyEntries);
         foreach (string block in blocks)
         {
             string[] lines = block.Split('\n');
@@ -69,9 +69,9 @@ public partial class MainWindow : Window
             }
 
             string header = lines[0][3..];
-            int sep = header.IndexOf(" - ", StringComparison.Ordinal);
-            string timestamp = sep >= 0 ? header[..sep].Trim() : string.Empty;
-            string title = sep >= 0 ? header[(sep + 3)..].Trim() : header.Trim();
+            string[] parts = header.Split(" — ");
+            string timestamp = parts.Length > 0 ? parts[0].Trim() : string.Empty;
+            string title = parts.Length > 1 ? parts[1].Trim() : header.Trim();
             string content = lines.Length > 1 ? string.Join("\n", lines.Skip(1)) : string.Empty;
 
             _notes.Add(new NoteItem
@@ -95,16 +95,18 @@ public partial class MainWindow : Window
             return;
         }
 
+        LoadNotes();
+
         _notes.Insert(0, new NoteItem
         {
-            Timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            Timestamp = DateTime.Now.ToString("yyyy-MM-dd HH:mm"),
             Title = string.IsNullOrWhiteSpace(title) ? "Bez tytułu" : title,
             Content = content
         });
 
         string serialized = string.Join(
-            "\n\n---\n\n",
-            _notes.Select(n => $"## {n.Timestamp} - {n.Title}\n{n.Content}"));
+            "\n\n",
+            _notes.Select(n => $"## {n.Timestamp} — {n.Title}\n{n.Content}"));
 
         File.WriteAllText(_notesPath, serialized + "\n", Utf8NoBom);
 
@@ -129,7 +131,7 @@ public partial class MainWindow : Window
     private void RefreshList()
     {
         NotesList.ItemsSource = _notes
-            .Select(n => $"{n.Timestamp} - {n.Title}")
+            .Select(n => $"{n.Timestamp} — {n.Title}")
             .ToArray();
     }
 }
